@@ -1,6 +1,6 @@
-package com.badbones69.crazyauctions.currency;
+package com.badbones69.crazyauction.currency;
 
-import com.badbones69.crazyauctions.CrazyAuctions;
+import com.badbones69.crazyauction.CrazyAuction;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.OfflinePlayer;
@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class VaultSupport {
 
-    private final CrazyAuctions plugin = CrazyAuctions.get();
+    private final CrazyAuction plugin = CrazyAuction.get();
 
     private Economy vault = null;
 

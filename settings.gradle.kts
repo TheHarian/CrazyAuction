@@ -1,3 +1,3 @@
-rootProject.name = "CrazyAuctions"
+rootProject.name = "CrazyAuction"
 
 include("publish" ,"paper")

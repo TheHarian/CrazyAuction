@@ -1,10 +1,8 @@
-package com.badbones69.crazyauctions.api.builders;
+package com.badbones69.crazyauction.api.builders;
 
-import com.badbones69.crazyauctions.CrazyAuctions;
-import com.badbones69.crazyauctions.Methods;
-import com.badbones69.crazyauctions.api.support.SkullCreator;
-import com.ryderbelserion.vital.paper.api.enums.Support;
-import io.th0rgal.oraxen.api.OraxenItems;
+import com.badbones69.crazyauction.CrazyAuction;
+import com.badbones69.crazyauction.Methods;
+import com.badbones69.crazyauction.api.support.SkullCreator;
 import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.*;
 import org.bukkit.block.Banner;
@@ -45,7 +43,7 @@ import java.util.stream.Collectors;
 public class ItemBuilder {
 
     @NotNull
-    private static final CrazyAuctions plugin = CrazyAuctions.get();
+    private static final CrazyAuction plugin = CrazyAuction.get();
 
     // Items
     private Material material = Material.STONE;
@@ -266,7 +264,7 @@ public class ItemBuilder {
     public ItemBuilder() {}
 
     private String parse(String message) {
-        if (Support.placeholder_api.isEnabled() && this.target != null) {
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI") && this.target != null) {
             return Methods.color(PlaceholderAPI.setPlaceholders(this.target, message));
         }
 
@@ -279,28 +277,6 @@ public class ItemBuilder {
      * @return the result of all the info that was given to the builder as an ItemStack.
      */
     public ItemStack build() {
-        // Check if oraxen is enabled.
-        if (Support.oraxen.isEnabled()) {
-            // Get the item.
-            io.th0rgal.oraxen.items.ItemBuilder oraxenItem = OraxenItems.getItemById(this.customMaterial);
-
-            if (oraxenItem != null) {
-                // If the item isn't null, we don't need to re-build.
-                if (this.itemStack != null) {
-                    this.material = this.itemStack.getType();
-
-                    return this.itemStack;
-                }
-
-                // This is just here in case it is null for whatever reason.
-                this.itemStack = oraxenItem.build();
-
-                this.material = this.itemStack.getType();
-
-                return this.itemStack;
-            }
-        }
-
         if (this.isHead) { // Has to go 1st due to it removing all data when finished.
             if (this.isHash) { // Sauce: https://github.com/deanveloper/SkullCreator
                 if (this.isURL) {
@@ -395,7 +371,10 @@ public class ItemBuilder {
                 itemMeta.setUnbreakable(this.isUnbreakable);
 
                 if (this.isGlowing) {
-                    itemMeta.setEnchantmentGlintOverride(true);
+                    if (!itemMeta.hasEnchants()) {
+                        itemMeta.addEnchant(Enchantment.LUCK, 1, false);
+                        itemMeta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+                    }
                 }
 
                 itemMeta.setDisplayName(getUpdatedName());
@@ -587,18 +566,6 @@ public class ItemBuilder {
             this.itemStack = new ItemStack(material);
 
             this.material = this.itemStack.getType();
-        } else {
-            if (Support.oraxen.isEnabled()) {
-                io.th0rgal.oraxen.items.ItemBuilder oraxenItem = OraxenItems.getItemById(this.customMaterial);
-
-                if (oraxenItem != null) {
-                    this.itemStack = oraxenItem.build();
-
-                    this.material = this.itemStack.getType();
-
-                    return this;
-                }
-            }
         }
 
         switch (this.material) {
@@ -1182,7 +1149,7 @@ public class ItemBuilder {
         } catch (Exception exception) {
             itemBuilder.setMaterial(Material.RED_TERRACOTTA).setName("&c&lERROR").setLore(Arrays.asList("&cThere is an error", "&cFor : &c" + (placeHolder != null ? placeHolder : "")));
 
-            JavaPlugin.getPlugin(CrazyAuctions.class).getLogger().log(Level.WARNING, "An error has occurred with the item builder: ", exception);
+            JavaPlugin.getPlugin(CrazyAuction.class).getLogger().log(Level.WARNING, "An error has occurred with the item builder: ", exception);
         }
 
         return itemBuilder;
@@ -1219,14 +1186,14 @@ public class ItemBuilder {
         if (type != null) {
             if (type.equals(PotionEffectType.FIRE_RESISTANCE)) {
                 return PotionType.FIRE_RESISTANCE;
-            } else if (type.equals(PotionEffectType.INSTANT_DAMAGE)) {
-                return PotionType.STRONG_HARMING;
-            } else if (type.equals(PotionEffectType.INSTANT_HEALTH)) {
-                return PotionType.HEALING;
+            } else if (type.equals(PotionEffectType.HARM)) {
+                return PotionType.INSTANT_DAMAGE;
+            } else if (type.equals(PotionEffectType.HEAL)) {
+                return PotionType.INSTANT_HEAL;
             } else if (type.equals(PotionEffectType.INVISIBILITY)) {
                 return PotionType.INVISIBILITY;
-            } else if (type.equals(PotionEffectType.JUMP_BOOST)) {
-                return PotionType.LEAPING;
+            } else if (type.equals(PotionEffectType.JUMP)) {
+                return PotionType.JUMP;
             } else if (type.equals(PotionEffectType.LUCK)) {
                 return PotionType.LUCK;
             } else if (type.equals(PotionEffectType.NIGHT_VISION)) {
@@ -1234,12 +1201,12 @@ public class ItemBuilder {
             } else if (type.equals(PotionEffectType.POISON)) {
                 return PotionType.POISON;
             } else if (type.equals(PotionEffectType.REGENERATION)) {
-                return PotionType.REGENERATION;
-            } else if (type.equals(PotionEffectType.SLOWNESS)) {
+                return PotionType.REGEN;
+            } else if (type.equals(PotionEffectType.SLOW)) {
                 return PotionType.SLOWNESS;
             } else if (type.equals(PotionEffectType.SPEED)) {
-                return PotionType.SWIFTNESS;
-            } else if (type.equals(PotionEffectType.STRENGTH)) {
+                return PotionType.SPEED;
+            } else if (type.equals(PotionEffectType.INCREASE_DAMAGE)) {
                 return PotionType.STRENGTH;
             } else if (type.equals(PotionEffectType.WATER_BREATHING)) {
                 return PotionType.WATER_BREATHING;

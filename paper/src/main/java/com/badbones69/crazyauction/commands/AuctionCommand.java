@@ -1,13 +1,14 @@
-package com.badbones69.crazyauctions.commands;
+package com.badbones69.crazyauction.commands;
 
-import com.badbones69.crazyauctions.CrazyAuctions;
-import com.badbones69.crazyauctions.Methods;
-import com.badbones69.crazyauctions.api.CrazyManager;
-import com.badbones69.crazyauctions.api.enums.*;
-import com.badbones69.crazyauctions.api.events.AuctionCancelledEvent;
-import com.badbones69.crazyauctions.api.events.AuctionListEvent;
-import com.badbones69.crazyauctions.controllers.GuiListener;
-import com.ryderbelserion.vital.paper.api.files.FileManager;
+import com.badbones69.crazyauction.CrazyAuction;
+import com.badbones69.crazyauction.Methods;
+import com.badbones69.crazyauction.api.CrazyManager;
+import com.badbones69.crazyauction.api.FileManager;
+import com.badbones69.crazyauction.api.FileManager.Files;
+import com.badbones69.crazyauction.api.enums.*;
+import com.badbones69.crazyauction.api.events.AuctionCancelledEvent;
+import com.badbones69.crazyauction.api.events.AuctionListEvent;
+import com.badbones69.crazyauction.controllers.GuiListener;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -25,7 +26,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class AuctionCommand implements CommandExecutor {
 
-    private final CrazyAuctions plugin = CrazyAuctions.get();
+    private final CrazyAuction plugin = CrazyAuction.get();
 
     private final CrazyManager crazyManager = this.plugin.getCrazyManager();
 
@@ -33,8 +34,8 @@ public class AuctionCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String commandLabel, String[] args) {
-        FileConfiguration config = Files.config.getConfiguration();
-        FileConfiguration data = Files.data.getConfiguration();
+        FileConfiguration config = Files.CONFIG.getFile();
+        FileConfiguration data = Files.DATA.getFile();
 
         if (args.length == 0) {
             if (!(sender instanceof Player player)) {
@@ -49,20 +50,13 @@ public class AuctionCommand implements CommandExecutor {
 
             if (config.contains("Settings.Category-Page-Opens-First")) {
                 if (config.getBoolean("Settings.Category-Page-Opens-First")) {
-                    GuiListener.openCategories(player, ShopType.SELL);
+                    GuiListener.openCategories(player);
 
                     return true;
                 }
             }
 
-            if (crazyManager.isSellingEnabled()) {
-                GuiListener.openShop(player, ShopType.SELL, Category.NONE, 1);
-            } else if (crazyManager.isBiddingEnabled()) {
-                GuiListener.openShop(player, ShopType.BID, Category.NONE, 1);
-            } else {
-                player.sendMessage(Methods.getPrefix() + Methods.color("&cThe bidding and selling options are both disabled. Please contact the admin about this."));
-            }
-
+            GuiListener.openShop(player, Category.NONE, 1);
             return true;
         } else {
             switch (args[0].toLowerCase()) {
@@ -81,9 +75,7 @@ public class AuctionCommand implements CommandExecutor {
                         return true;
                     }
 
-                    this.fileManager.reloadFiles().init();
-
-                    this.crazyManager.load();
+                    this.fileManager.setup();
 
                     sender.sendMessage(Messages.RELOAD.getMessage(sender));
 
@@ -121,7 +113,7 @@ public class AuctionCommand implements CommandExecutor {
                         return true;
                     }
 
-                    sender.sendMessage(Messages.CRAZYAUCTIONS_VIEW.getMessage(sender));
+                    sender.sendMessage(Messages.CRAZYAUCTION_VIEW.getMessage(sender));
 
                     return true;
                 }
@@ -156,7 +148,7 @@ public class AuctionCommand implements CommandExecutor {
                     return true;
                 }
 
-                case "sell", "bid" -> {
+                case "sell" -> {
                     if (!(sender instanceof Player player)) {
                         sender.sendMessage(Messages.PLAYERS_ONLY.getMessage(sender));
 
@@ -164,25 +156,8 @@ public class AuctionCommand implements CommandExecutor {
                     }
 
                     if (args.length >= 2) {
-                        if (args[0].equalsIgnoreCase("sell")) {
-                            if (!crazyManager.isSellingEnabled()) {
-                                player.sendMessage(Messages.SELLING_DISABLED.getMessage(sender));
 
-                                return true;
-                            }
-
-                            if (!Methods.hasPermission(player, "sell")) return true;
-                        }
-
-                        if (args[0].equalsIgnoreCase("bid")) {
-                            if (!crazyManager.isBiddingEnabled()) {
-                                player.sendMessage(Messages.BIDDING_DISABLED.getMessage(sender));
-
-                                return true;
-                            }
-
-                            if (!Methods.hasPermission(player, "bid")) return true;
-                        }
+                        if (!Methods.hasPermission(player, "sell")) return true;
 
                         ItemStack item = Methods.getItemInHand(player);
                         int amount = item.getAmount();
@@ -222,40 +197,25 @@ public class AuctionCommand implements CommandExecutor {
 
                         long price = Long.parseLong(args[1]);
 
-                        if (args[0].equalsIgnoreCase("bid")) {
-                            if (price < config.getLong("Settings.Minimum-Bid-Price", 100)) {
-                                player.sendMessage(Messages.BID_PRICE_TO_LOW.getMessage(sender));
+                        if (price < config.getLong("Settings.Minimum-Sell-Price", 10)) {
+                            player.sendMessage(Messages.SELL_PRICE_TO_LOW.getMessage(sender));
 
-                                return true;
-                            }
+                            return true;
+                        }
+                        if (price > config.getLong("Settings.Max-Beginning-Sell-Price", 1000000)) {
+                            player.sendMessage(Messages.SELL_PRICE_TO_HIGH.getMessage(sender));
 
-                            if (price > config.getLong("Settings.Max-Beginning-Bid-Price", 1000000)) {
-                                player.sendMessage(Messages.BID_PRICE_TO_HIGH.getMessage(sender));
-
-                                return true;
-                            }
-                        } else {
-                            if (price < config.getLong("Settings.Minimum-Sell-Price", 10)) {
-                                player.sendMessage(Messages.SELL_PRICE_TO_LOW.getMessage(sender));
-
-                                return true;
-                            }
-                            if (price > config.getLong("Settings.Max-Beginning-Sell-Price", 1000000)) {
-                                player.sendMessage(Messages.SELL_PRICE_TO_HIGH.getMessage(sender));
-
-                                return true;
-                            }
+                            return true;
                         }
 
-                        if (!player.hasPermission("crazyauctions.bypass")) {
+                        if (!player.hasPermission("crazyauction.bypass")) {
                             int SellLimit = 0;
-                            int BidLimit = 0;
 
                             for (PermissionAttachmentInfo permission : player.getEffectivePermissions()) {
                                 String perm = permission.getPermission();
 
-                                if (perm.startsWith("crazyauctions.sell.")) {
-                                    perm = perm.replace("crazyauctions.sell.", "");
+                                if (perm.startsWith("crazyauction.sell.")) {
+                                    perm = perm.replace("crazyauction.sell.", "");
 
                                     if (Methods.isInt(perm)) {
                                         if (Integer.parseInt(perm) > SellLimit) {
@@ -263,42 +223,18 @@ public class AuctionCommand implements CommandExecutor {
                                         }
                                     }
                                 }
-
-                                if (perm.startsWith("crazyauctions.bid.")) {
-                                    perm = perm.replace("crazyauctions.bid.", "");
-
-                                    if (Methods.isInt(perm)) {
-                                        if (Integer.parseInt(perm) > BidLimit) {
-                                            BidLimit = Integer.parseInt(perm);
-                                        }
-                                    }
-                                }
                             }
 
                             for (int i = 1; i < 100; i++) {
                                 if (SellLimit < i) {
-                                    if (player.hasPermission("crazyauctions.sell." + i)) {
+                                    if (player.hasPermission("crazyauction.sell." + i)) {
                                         SellLimit = i;
-                                    }
-                                }
-
-                                if (BidLimit < i) {
-                                    if (player.hasPermission("crazyauctions.bid." + i)) {
-                                        BidLimit = i;
                                     }
                                 }
                             }
 
                             if (args[0].equalsIgnoreCase("sell")) {
-                                if (crazyManager.getItems(player, ShopType.SELL).size() >= SellLimit) {
-                                    player.sendMessage(Messages.MAX_ITEMS.getMessage(sender));
-
-                                    return true;
-                                }
-                            }
-
-                            if (args[0].equalsIgnoreCase("bid")) {
-                                if (crazyManager.getItems(player, ShopType.BID).size() >= BidLimit) {
+                                if (crazyManager.getItems(player).size() >= SellLimit) {
                                     player.sendMessage(Messages.MAX_ITEMS.getMessage(sender));
 
                                     return true;
@@ -341,11 +277,7 @@ public class AuctionCommand implements CommandExecutor {
                         data.set("Items." + num + ".Seller", seller);
                         data.set("Items." + num + ".SellerName", player.getName());
 
-                        if (args[0].equalsIgnoreCase("bid")) {
-                            data.set("Items." + num + ".Time-Till-Expire", Methods.convertToMill(config.getString("Settings.Bid-Time", "2m 30s")));
-                        } else {
-                            data.set("Items." + num + ".Time-Till-Expire", Methods.convertToMill(config.getString("Settings.Sell-Time", "2d")));
-                        }
+                        data.set("Items." + num + ".Time-Till-Expire", Methods.convertToMill(config.getString("Settings.Sell-Time", "2d")));
 
                         data.set("Items." + num + ".Full-Time", Methods.convertToMill(config.getString("Settings.Full-Expire-Time", "10d")));
                         int id = ThreadLocalRandom.current().nextInt(999999);
@@ -359,26 +291,15 @@ public class AuctionCommand implements CommandExecutor {
                             if (data.getInt("Items." + i + ".StoreID") == id) id = ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
 
                         data.set("Items." + num + ".StoreID", id);
-                        ShopType type = ShopType.SELL;
-
-                        if (args[0].equalsIgnoreCase("bid")) {
-                            data.set("Items." + num + ".Biddable", true);
-                            type = ShopType.BID;
-                        } else {
-                            data.set("Items." + num + ".Biddable", false);
-                        }
-
-                        data.set("Items." + num + ".TopBidder", "None");
-                        data.set("Items." + num + ".TopBidderName", "None");
 
                         ItemStack stack = item.clone();
                         stack.setAmount(amount);
 
                         data.set("Items." + num + ".Item", Methods.toBase64(stack));
 
-                        Files.data.save();
+                        Files.DATA.saveFile();
 
-                        this.plugin.getServer().getPluginManager().callEvent(new AuctionListEvent(player, type, stack, price));
+                        this.plugin.getServer().getPluginManager().callEvent(new AuctionListEvent(player, stack, price));
 
                         Map<String, String> placeholders = new HashMap<>();
                         placeholders.put("%Price%", String.valueOf(price));
@@ -395,11 +316,11 @@ public class AuctionCommand implements CommandExecutor {
                         return false;
                     }
 
-                    sender.sendMessage(Messages.CRAZYAUCTIONS_SELL_BID.getMessage(sender));
+                    sender.sendMessage(Messages.CRAZYAUCTION_SELL.getMessage(sender));
                 }
 
                 default -> {
-                    sender.sendMessage(Methods.getPrefix("&cPlease do /crazyauctions help for more information."));
+                    sender.sendMessage(Methods.getPrefix("&cPlease do /crazyauction help for more information."));
 
                     return true;
                 }
@@ -473,12 +394,12 @@ public class AuctionCommand implements CommandExecutor {
      * @see AuctionCancelledEvent
      */
     private void forceEndAll(Player player) {
-        FileConfiguration data = Files.data.getConfiguration();
+        FileConfiguration data = Files.DATA.getFile();
         int num = 1;
 
         for (String i : data.getConfigurationSection("Items").getKeys(false)) {
 
-            while (data.contains("OutOfTime/Cancelled." + num)) num++;
+            while (data.contains("OutOfTime." + num)) num++;
 
             String seller = data.getString("Items." + i + ".Seller");
             Player sellerPlayer = Methods.getPlayer(seller);
@@ -490,16 +411,16 @@ public class AuctionCommand implements CommandExecutor {
             AuctionCancelledEvent event = new AuctionCancelledEvent((sellerPlayer != null ? sellerPlayer : Methods.getOfflinePlayer(seller)), Methods.fromBase64(data.getString("Items." + i + ".Item")), Reasons.ADMIN_FORCE_CANCEL);
             plugin.getServer().getPluginManager().callEvent(event);
 
-            data.set("OutOfTime/Cancelled." + num + ".Seller", data.getString("Items." + i + ".Seller"));
-            data.set("OutOfTime/Cancelled." + num + ".Full-Time", data.getLong("Items." + i + ".Full-Time"));
-            data.set("OutOfTime/Cancelled." + num + ".StoreID", data.getInt("Items." + i + ".StoreID"));
-            data.set("OutOfTime/Cancelled." + num + ".Item", data.getString("Items." + i + ".Item"));
+            data.set("OutOfTime." + num + ".Seller", data.getString("Items." + i + ".Seller"));
+            data.set("OutOfTime." + num + ".Full-Time", data.getLong("Items." + i + ".Full-Time"));
+            data.set("OutOfTime." + num + ".StoreID", data.getInt("Items." + i + ".StoreID"));
+            data.set("OutOfTime." + num + ".Item", data.getString("Items." + i + ".Item"));
 
             data.set("Items." + i, null);
 
         }
 
-        Files.data.save();
+        Files.DATA.saveFile();
 
         player.sendMessage(Messages.ADMIN_FORCE_CANCELLED_ALL.getMessage(player));
 

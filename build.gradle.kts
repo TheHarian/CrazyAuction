@@ -15,7 +15,7 @@ subprojects {
     apply(plugin = "maven-publish")
     apply(plugin = "java-library")
 
-    group = "com.badbones69.crazyauctions"
+    group = "com.badbones69.crazyauction"
     description = "Auction off items in style."
 
     repositories {
@@ -31,14 +31,14 @@ subprojects {
 
     java {
         toolchain {
-            languageVersion.set(JavaLanguageVersion.of(21))
+            languageVersion.set(JavaLanguageVersion.of(17))
         }
     }
 
     tasks {
         compileJava {
             options.encoding = Charsets.UTF_8.name()
-            options.release.set(21)
+            options.release.set(17)
         }
 
         javadoc {

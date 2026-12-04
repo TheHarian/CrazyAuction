@@ -1,16 +1,14 @@
-package com.badbones69.crazyauctions;
+package com.badbones69.crazyauction;
 
-import com.badbones69.crazyauctions.api.CrazyManager;
-import com.badbones69.crazyauctions.api.enums.Files;
-import com.badbones69.crazyauctions.api.enums.Messages;
-import com.badbones69.crazyauctions.api.support.MetricsWrapper;
-import com.badbones69.crazyauctions.commands.AuctionCommand;
-import com.badbones69.crazyauctions.commands.AuctionTab;
-import com.badbones69.crazyauctions.controllers.GuiListener;
-import com.badbones69.crazyauctions.controllers.MarcoListener;
-import com.badbones69.crazyauctions.currency.VaultSupport;
-import com.ryderbelserion.vital.paper.Vital;
-import com.ryderbelserion.vital.paper.util.scheduler.FoliaRunnable;
+import com.badbones69.crazyauction.api.CrazyManager;
+import com.badbones69.crazyauction.api.FileManager;
+import com.badbones69.crazyauction.api.enums.Messages;
+import com.badbones69.crazyauction.commands.AuctionCommand;
+import com.badbones69.crazyauction.commands.AuctionTab;
+import com.badbones69.crazyauction.controllers.GuiListener;
+import com.badbones69.crazyauction.controllers.MarcoListener;
+import com.badbones69.crazyauction.currency.VaultSupport;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
@@ -21,13 +19,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import java.util.Base64;
 
-public class CrazyAuctions extends Vital {
+public class CrazyAuction extends JavaPlugin {
 
     @NotNull
-    public static CrazyAuctions get() {
-        return JavaPlugin.getPlugin(CrazyAuctions.class);
+    public static CrazyAuction get() {
+        return JavaPlugin.getPlugin(CrazyAuction.class);
     }
 
+    private ScheduledTask scheduledTask;
+    private FileManager fileManager;
     private CrazyManager crazyManager;
 
     private VaultSupport support;
@@ -42,34 +42,30 @@ public class CrazyAuctions extends Vital {
             return;
         }
 
-        getFileManager().addFile("config.yml")
-                .addFile("data.yml")
-                .addFile("messages.yml")
-                //.addFile("test-file.yml")
-                .init();
-
+        this.fileManager = new FileManager();
         this.crazyManager = new CrazyManager();
+        this.fileManager.setup();
 
-        FileConfiguration configuration = Files.data.getConfiguration();
+        FileConfiguration configuration = FileManager.Files.DATA.getFile();
 
-        if (configuration.contains("OutOfTime/Cancelled")) {
-            for (String key : configuration.getConfigurationSection("OutOfTime/Cancelled").getKeys(false)) {
-                final ItemStack itemStack = configuration.getItemStack("OutOfTime/Cancelled." + key + ".Item");
+        if (configuration.contains("OutOfTime")) {
+            for (String key : configuration.getConfigurationSection("OutOfTime").getKeys(false)) {
+                final ItemStack itemStack = configuration.getItemStack("OutOfTime." + key + ".Item");
 
                 if (itemStack != null) {
-                    configuration.set("OutOfTime/Cancelled." + key + ".Item", Base64.getEncoder().encodeToString(itemStack.serializeAsBytes()));
+                    configuration.set("OutOfTime." + key + ".Item", Base64.getEncoder().encodeToString(itemStack.serializeAsBytes()));
 
-                    Files.data.save();
+                    FileManager.Files.DATA.saveFile();
                 }
 
-                final String uuid = configuration.getString("OutOfTime/Cancelled." + key + ".Seller");
+                final String uuid = configuration.getString("OutOfTime." + key + ".Seller");
 
                 if (uuid != null) {
                     OfflinePlayer player = Methods.getOfflinePlayer(uuid);
 
-                    configuration.set("OutOfTime/Cancelled." + key + ".Seller", player.getUniqueId().toString());
+                    configuration.set("OutOfTime." + key + ".Seller", player.getUniqueId().toString());
 
-                    Files.data.save();
+                    FileManager.Files.DATA.saveFile();
                 }
             }
         }
@@ -81,7 +77,7 @@ public class CrazyAuctions extends Vital {
                 if (itemStack != null) {
                     configuration.set("Items." + key + ".Item", Base64.getEncoder().encodeToString(itemStack.serializeAsBytes()));
 
-                    Files.data.save();
+                    FileManager.Files.DATA.saveFile();
                 }
 
                 final String uuid = configuration.getString("Items." + key + ".Seller");
@@ -92,44 +88,23 @@ public class CrazyAuctions extends Vital {
                     if (!uuid.equals(player.getUniqueId().toString())) {
                         configuration.set("Items." + key + ".Seller", player.getUniqueId().toString());
 
-                        Files.data.save();
-                    }
-                }
-
-                final String bidder = configuration.getString("Items." + key + ".TopBidder");
-
-                if (bidder != null && !bidder.equals("None")) {
-                    OfflinePlayer player = Methods.getOfflinePlayer(bidder);
-
-                    if (!bidder.equals(player.getUniqueId().toString())) {
-                        configuration.set("Items." + key + ".TopBidder", player.getUniqueId().toString());
-
-                        Files.data.save();
+                        FileManager.Files.DATA.saveFile();
                     }
                 }
             }
         }
 
-        this.crazyManager.load();
-
         getServer().getPluginManager().registerEvents(new GuiListener(), this);
         getServer().getPluginManager().registerEvents(new MarcoListener(), this);
 
-        registerCommand(getCommand("crazyauctions"), new AuctionTab(), new AuctionCommand());
+        registerCommand(getCommand("crazyauction"), new AuctionTab(), new AuctionCommand());
 
         this.support = new VaultSupport();
         this.support.setupEconomy();
 
-        new FoliaRunnable(getServer().getGlobalRegionScheduler()) {
-            @Override
-            public void run() {
-                Methods.updateAuction();
-            }
-        }.runAtFixedRate(this, 0L, 5000L);
+        this.scheduledTask = getServer().getGlobalRegionScheduler().runAtFixedRate(this, scheduledTask -> Methods.updateAuction(),1L, 5000L);
 
         Messages.addMissingMessages();
-
-        new MetricsWrapper(this, 4624);
     }
 
     private void registerCommand(PluginCommand pluginCommand, TabCompleter tabCompleter, CommandExecutor commandExecutor) {
@@ -142,6 +117,7 @@ public class CrazyAuctions extends Vital {
 
     @Override
     public void onDisable() {
+        if (this.scheduledTask != null) this.scheduledTask.cancel();
         if (this.crazyManager != null) this.crazyManager.unload();
     }
 
@@ -151,5 +127,14 @@ public class CrazyAuctions extends Vital {
 
     public final CrazyManager getCrazyManager() {
         return this.crazyManager;
+    }
+
+    @NotNull
+    public final FileManager getFileManager() {
+        return this.fileManager;
+    }
+
+    public boolean isLogging() {
+        return true;
     }
 }

@@ -1,6 +1,6 @@
-package com.badbones69.crazyauctions.api.support;
+package com.badbones69.crazyauction.api.support;
 
-import com.badbones69.crazyauctions.CrazyAuctions;
+import com.badbones69.crazyauction.CrazyAuction;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -23,7 +23,7 @@ import java.util.UUID;
  */
 public class SkullCreator {
 
-    private static final @NotNull CrazyAuctions plugin = JavaPlugin.getPlugin(CrazyAuctions.class);
+    private static final @NotNull CrazyAuction plugin = JavaPlugin.getPlugin(CrazyAuction.class);
     
     /**
      * Creates a player skull with a UUID. 1.13 only.

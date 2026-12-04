@@ -18,10 +18,6 @@ repositories {
 }
 
 dependencies {
-    implementation(libs.vital.paper) {
-        exclude("org.yaml")
-    }
-
     compileOnly(libs.bundles.shared)
 
     compileOnly(libs.paper)

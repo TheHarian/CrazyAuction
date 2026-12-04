@@ -1,4 +1,4 @@
-package com.badbones69.crazyauctions.api.events;
+package com.badbones69.crazyauction.api.events;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -10,26 +10,27 @@ import org.jetbrains.annotations.NotNull;
  *
  * @author BadBones69
  *
- * This event is fired when a bidding item's time has run out and so a player wins the item.
+ * This event is fired when a player buys something from the selling auction house.
  *
  */
-public class AuctionWinBidEvent extends Event {
+public class AuctionBuyEvent extends Event {
     
     private static final HandlerList handlers = new HandlerList();
+
     private final Player player;
-    private final long bid;
+    private final long price;
     private final ItemStack item;
     
     /**
      *
-     * @param player The player who won the item.
-     * @param item The item that was won.
-     * @param bid The bid that was placed on the item.
+     * @param player The player who bought the item.
+     * @param item The item that was bought.
+     * @param price The price of the item.
      */
-    public AuctionWinBidEvent(Player player, ItemStack item, long bid) {
+    public AuctionBuyEvent(Player player, ItemStack item, long price) {
         this.player = player;
         this.item = item;
-        this.bid = bid;
+        this.price = price;
     }
     
     public static HandlerList getHandlerList() {
@@ -48,7 +49,7 @@ public class AuctionWinBidEvent extends Event {
         return this.item;
     }
     
-    public long getBid() {
-        return this.bid;
+    public long getPrice() {
+        return this.price;
     }
 }

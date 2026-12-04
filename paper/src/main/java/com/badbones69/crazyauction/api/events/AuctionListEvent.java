@@ -1,4 +1,4 @@
-package com.badbones69.crazyauctions.api.events;
+package com.badbones69.crazyauction.api.events;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -8,25 +8,28 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  *
- * This event is fired when a player places a new bid onto an item in the auction house.
+ * @author BadBones69
+ *
+ * This event is fired when a new item is listed onto the auction house.
+ *
  */
-public class AuctionNewBidEvent extends Event {
+public class AuctionListEvent extends Event {
     
     private static final HandlerList handlers = new HandlerList();
     private final Player player;
-    private final long bid;
+    private final long price;
     private final ItemStack item;
     
     /**
      *
-     * @param player The player who placed the bid.
-     * @param item The item that was bid on.
-     * @param bid The amount of money that was bid.
+     * @param player The player who is listing the item.
+     * @param item The item being listed.
+     * @param price The price the item is being listed for.
      */
-    public AuctionNewBidEvent(Player player, ItemStack item, long bid) {
+    public AuctionListEvent(Player player,ItemStack item, long price) {
         this.player = player;
         this.item = item;
-        this.bid = bid;
+        this.price = price;
     }
     
     public static HandlerList getHandlerList() {
@@ -45,7 +48,7 @@ public class AuctionNewBidEvent extends Event {
         return this.item;
     }
     
-    public long getBid() {
-        return this.bid;
+    public long getPrice() {
+        return this.price;
     }
 }

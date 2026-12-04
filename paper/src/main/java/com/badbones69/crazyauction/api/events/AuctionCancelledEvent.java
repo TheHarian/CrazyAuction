@@ -1,5 +1,6 @@
-package com.badbones69.crazyauctions.api.events;
+package com.badbones69.crazyauction.api.events;
 
+import com.badbones69.crazyauction.api.enums.Reasons;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -11,39 +12,42 @@ import org.jetbrains.annotations.NotNull;
  *
  * @author BadBones69
  *
- * This event is fired when a player item expires.
+ * This event is fired when a player's item is cancelled.
  *
  */
-public class AuctionExpireEvent extends Event {
+public class AuctionCancelledEvent extends Event {
     
     private static final HandlerList handlers = new HandlerList();
 
     private final boolean isOnline;
     private final ItemStack item;
+    private final Reasons reason;
 
     private OfflinePlayer offlinePlayer;
     private Player onlinePlayer;
     
     /**
      *
-     * @param offlinePlayer The player whose item is expiring.
-     * @param item The item that is expiring.
+     * @param offlinePlayer The player whose item is cancelled.
+     * @param item The item that is cancelled.
      */
-    public AuctionExpireEvent(OfflinePlayer offlinePlayer, ItemStack item) {
+    public AuctionCancelledEvent(OfflinePlayer offlinePlayer, ItemStack item, Reasons reason) {
         this.offlinePlayer = offlinePlayer;
         this.item = item;
         this.isOnline = false;
+        this.reason = reason;
     }
     
     /**
      *
-     * @param onlinePlayer The player whose item is expiring.
-     * @param item The item that is expiring.
+     * @param onlinePlayer The player whose item is cancelled.
+     * @param item The item that is cancelled.
      */
-    public AuctionExpireEvent(Player onlinePlayer, ItemStack item) {
+    public AuctionCancelledEvent(Player onlinePlayer, ItemStack item, Reasons reason) {
         this.onlinePlayer = onlinePlayer;
         this.item = item;
         this.isOnline = true;
+        this.reason = reason;
     }
     
     public static HandlerList getHandlerList() {
@@ -68,5 +72,9 @@ public class AuctionExpireEvent extends Event {
     
     public ItemStack getItem() {
         return this.item;
+    }
+    
+    public Reasons getReason() {
+        return this.reason;
     }
 }

@@ -1,9 +1,8 @@
-package com.badbones69.crazyauctions;
+package com.badbones69.crazyauction;
 
-import com.badbones69.crazyauctions.api.enums.Files;
-import com.badbones69.crazyauctions.api.enums.Messages;
-import com.badbones69.crazyauctions.api.events.AuctionExpireEvent;
-import com.badbones69.crazyauctions.api.events.AuctionWinBidEvent;
+import com.badbones69.crazyauction.api.FileManager.Files;
+import com.badbones69.crazyauction.api.enums.Messages;
+import com.badbones69.crazyauction.api.events.AuctionExpireEvent;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -16,7 +15,7 @@ import java.util.regex.Pattern;
 
 public class Methods {
 
-    private final static CrazyAuctions plugin = CrazyAuctions.get();
+    private final static CrazyAuction plugin = CrazyAuction.get();
 
     private final static Pattern HEX_PATTERN = Pattern.compile("#[a-fA-F0-9]{6}");
 
@@ -24,7 +23,7 @@ public class Methods {
 
 
     public static String color(String message) {
-        Matcher matcher = HEX_PATTERN.matcher(message);
+        Matcher matcher = HEX_PATTERN.matcher(message.replace("&#", "#"));
         StringBuilder buffer = new StringBuilder();
 
         while (matcher.find()) {
@@ -35,11 +34,11 @@ public class Methods {
     }
     
     public static String getPrefix() {
-        return color(Files.config.getConfiguration().getString("Settings.Prefix", ""));
+        return color(Files.CONFIG.getFile().getString("Settings.Prefix", ""));
     }
     
     public static String getPrefix(String msg) {
-        return color(Files.config.getConfiguration().getString("Settings.Prefix", "") + msg);
+        return color(Files.CONFIG.getFile().getString("Settings.Prefix", "") + msg);
     }
 
     public static ItemStack getItemInHand(Player player) {
@@ -116,7 +115,7 @@ public class Methods {
     }
     
     public static boolean hasPermission(Player player, String perm) {
-        if (!player.hasPermission("crazyauctions." + perm)) {
+        if (!player.hasPermission("crazyauction." + perm)) {
             player.sendMessage(Messages.NO_PERMISSION.getMessage(player));
 
             return false;
@@ -127,7 +126,7 @@ public class Methods {
     
     public static boolean hasPermission(CommandSender sender, String perm) {
         if (sender instanceof Player player) {
-            if (!player.hasPermission("crazyauctions." + perm)) {
+            if (!player.hasPermission("crazyauction." + perm)) {
                 player.sendMessage(Messages.NO_PERMISSION.getMessage(player));
 
                 return false;
@@ -218,7 +217,7 @@ public class Methods {
 
         S += total;
 
-        return D + "d " + H + "h " + M + "m " + S + "s ";
+        return D + "д " + H + "ч " + M + "м " + S + "с ";
     }
     
     public static long convertToMill(String time) {
@@ -250,7 +249,7 @@ public class Methods {
     }
     
     public static void updateAuction() {
-        FileConfiguration data = Files.data.getConfiguration();
+        FileConfiguration data = Files.DATA.getFile();
 
         Calendar cal = Calendar.getInstance();
         Calendar expireTime = Calendar.getInstance();
@@ -258,12 +257,12 @@ public class Methods {
 
         boolean shouldSave = false;
 
-        if (data.contains("OutOfTime/Cancelled")) {
-            for (String i : data.getConfigurationSection("OutOfTime/Cancelled").getKeys(false)) {
-                fullExpireTime.setTimeInMillis(data.getLong("OutOfTime/Cancelled." + i + ".Full-Time"));
+        if (data.contains("OutOfTime")) {
+            for (String i : data.getConfigurationSection("OutOfTime").getKeys(false)) {
+                fullExpireTime.setTimeInMillis(data.getLong("OutOfTime." + i + ".Full-Time"));
 
                 if (cal.after(fullExpireTime)) {
-                    data.set("OutOfTime/Cancelled." + i, null);
+                    data.set("OutOfTime." + i, null);
 
                     shouldSave = true;
                 }
@@ -278,60 +277,22 @@ public class Methods {
                 if (cal.after(expireTime)) {
                     int num = 1;
 
-                    for (; data.contains("OutOfTime/Cancelled." + num); num++) ;
+                    for (; data.contains("OutOfTime." + num); num++) ;
 
-                    if (data.getBoolean("Items." + i + ".Biddable") && !data.getString("Items." + i + ".TopBidder").equalsIgnoreCase("None") && plugin.getSupport().getMoney(getPlayer(data.getString("Items." + i + ".TopBidder"))) >= data.getInt("Items." + i + ".Price")) {
-                        String winner = data.getString("Items." + i + ".TopBidder");
-                        String seller = data.getString("Items." + i + ".Seller");
-                        long price = data.getLong("Items." + i + ".Price");
+                    String seller = data.getString("Items." + i + ".Seller");
+                    Player player = getPlayer(seller);
 
-                        plugin.getSupport().addMoney(getOfflinePlayer(seller), price);
-                        plugin.getSupport().removeMoney(getOfflinePlayer(winner), price);
-
-                        HashMap<String, String> placeholders = new HashMap<>();
-                        placeholders.put("%Price%", getPrice(i, false));
-                        placeholders.put("%price%", getPrice(i, false));
-                        placeholders.put("%Player%", winner);
-                        placeholders.put("%player%", winner);
-
-                        if (isOnline(winner) && getPlayer(winner) != null) {
-                            Player player = getPlayer(winner);
-
-                            plugin.getServer().getPluginManager().callEvent(new AuctionWinBidEvent(player, Methods.fromBase64(data.getString("Items." + i + ".Item")), price));
-
-                            if (player != null) {
-                                player.sendMessage(Messages.WIN_BIDDING.getMessage(player, placeholders));
-                            }
-                        }
-
-                        if (isOnline(seller) && getPlayer(seller) != null) {
-                            Player player = getPlayer(seller);
-
-                            if (player != null) {
-                                player.sendMessage(Messages.SOMEONE_WON_PLAYERS_BID.getMessage(player, placeholders));
-                            }
-                        }
-
-                        data.set("OutOfTime/Cancelled." + num + ".Seller", winner);
-                        data.set("OutOfTime/Cancelled." + num + ".Full-Time", fullExpireTime.getTimeInMillis());
-                        data.set("OutOfTime/Cancelled." + num + ".StoreID", data.getInt("Items." + i + ".StoreID"));
-                        data.set("OutOfTime/Cancelled." + num + ".Item", data.getString("Items." + i + ".Item"));
-                    } else {
-                        String seller = data.getString("Items." + i + ".Seller");
-                        Player player = getPlayer(seller);
-
-                        if (isOnline(seller) && player != null) {
-                            player.sendMessage(Messages.ITEM_HAS_EXPIRED.getMessage(player));
-                        }
-
-                        AuctionExpireEvent event = new AuctionExpireEvent(player, Methods.fromBase64(data.getString("Items." + i + ".Item")));
-                        plugin.getServer().getPluginManager().callEvent(event);
-
-                        data.set("OutOfTime/Cancelled." + num + ".Seller", data.getString("Items." + i + ".Seller"));
-                        data.set("OutOfTime/Cancelled." + num + ".Full-Time", fullExpireTime.getTimeInMillis());
-                        data.set("OutOfTime/Cancelled." + num + ".StoreID", data.getInt("Items." + i + ".StoreID"));
-                        data.set("OutOfTime/Cancelled." + num + ".Item", data.getString("Items." + i + ".Item"));
+                    if (isOnline(seller) && player != null) {
+                        player.sendMessage(Messages.ITEM_HAS_EXPIRED.getMessage(player));
                     }
+
+                    AuctionExpireEvent event = new AuctionExpireEvent(player, Methods.fromBase64(data.getString("Items." + i + ".Item")));
+                    plugin.getServer().getPluginManager().callEvent(event);
+
+                    data.set("OutOfTime." + num + ".Seller", data.getString("Items." + i + ".Seller"));
+                    data.set("OutOfTime." + num + ".Full-Time", fullExpireTime.getTimeInMillis());
+                    data.set("OutOfTime." + num + ".StoreID", data.getInt("Items." + i + ".StoreID"));
+                    data.set("OutOfTime." + num + ".Item", data.getString("Items." + i + ".Item"));
 
                     data.set("Items." + i, null);
                     shouldSave = true;
@@ -339,17 +300,17 @@ public class Methods {
             }
         }
 
-        if (shouldSave) Files.data.save();
+        if (shouldSave) Files.DATA.saveFile();
     }
     
     public static String getPrice(String ID, Boolean Expired) {
         long price = 0L;
 
-        FileConfiguration configuration = Files.data.getConfiguration();
+        FileConfiguration configuration = Files.DATA.getFile();
 
         if (Expired) {
-            if (configuration.contains("OutOfTime/Cancelled." + ID + ".Price")) {
-                price = configuration.getLong("OutOfTime/Cancelled." + ID + ".Price");
+            if (configuration.contains("OutOfTime." + ID + ".Price")) {
+                price = configuration.getLong("OutOfTime." + ID + ".Price");
             }
         } else {
             if (configuration.contains("Items." + ID + ".Price")) {

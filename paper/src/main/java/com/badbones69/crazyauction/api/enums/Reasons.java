@@ -1,4 +1,4 @@
-package com.badbones69.crazyauctions.api.enums;
+package com.badbones69.crazyauction.api.enums;
 
 public enum Reasons {
     
